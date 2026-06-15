@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Barangay Clearance Portal</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+<style>
+  :root {
+    --blue-dark:   #0f2d5e;
+    --blue-main:   #1a4f8b;
+    --blue-mid:    #2563b0;
+    --blue-light:  #dbeafe;
+    --gold:        #e8a020;
+    --gold-light:  #fef3c7;
+    --success:     #0d7c4a;
+    --danger:      #b91c1c;
+    --page-bg:     #f0f5fb;
+    --card-radius: 14px;
+    --shadow:      0 2px 12px rgba(15,45,94,.10);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--page-bg); color: #1e293b; min-height: 100vh; }
+
+  /* ── TOPBAR ── */
+  .topbar { background: var(--blue-dark); border-bottom: 3px solid var(--gold); padding: 0; position: sticky; top: 0; z-index: 200; }
+  .topbar-inner { display: flex; align-items: stretch; max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; }
+  .topbar-brand { display: flex; align-items: center; gap: 10px; padding: .9rem 0; text-decoration: none; color: #fff; flex-shrink: 0; }
+  .topbar-brand .brand-seal { width: 40px; height: 40px; background: var(--gold); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .topbar-brand .brand-title { font-size: .95rem; font-weight: 700; line-height: 1.2; }
+  .topbar-brand .brand-sub { font-size: .72rem; color: #93b4d8; font-weight: 400; }
+  .topbar-nav { display: flex; align-items: stretch; margin-left: auto; gap: 0; }
+  .topbar-nav button { background: none; border: none; color: #93b4d8; padding: 0 1.25rem; font-size: .85rem; font-weight: 500; cursor: pointer; border-top: 3px solid transparent; border-bottom: 3px solid transparent; transition: color .2s, border-color .2s, background .2s; white-space: nowrap; height: 100%; }
+  .topbar-nav button:hover { color: #fff; background: rgba(255,255,255,.07); }
+  .topbar-nav button.active { color: #fff; border-bottom-color: var(--gold); background: rgba(255,255,255,.1); }
+  @media (max-width: 640px) {
+    .topbar-inner { flex-direction: column; padding: .5rem 1rem; }
+    .topbar-nav { margin-left: 0; overflow-x: auto; }
+    .topbar-nav button { padding: .5rem .9rem; font-size: .8rem; border-top: none; border-bottom: 2px solid transparent; }
+    .topbar-nav button.active { border-bottom-color: var(--gold); }
+  }
+
+  /* ── PAGES ── */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── HERO ── */
+  .hero { background: linear-gradient(120deg, var(--blue-dark) 0%, var(--blue-mid) 100%); color: #fff; padding: 2.5rem 0 2rem; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .hero .eyebrow { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--gold); margin-bottom: .5rem; }
+  .hero h1 { font-size: 1.6rem; font-weight: 800; line-height: 1.2; margin-bottom: .4rem; }
+  .hero p { font-size: .9rem; color: rgba(255,255,255,.75); max-width: 520px; }
+  .hero-actions { display: flex; gap: .75rem; margin-top: 1.25rem; flex-wrap: wrap; }
+
+  /* ── STEP WIZARD ── */
+  .step-track { display: flex; align-items: center; margin-bottom: 2rem; }
+  .step-node { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .step-circle { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 700; transition: all .3s; flex-shrink: 0; }
+  .step-circle.done { background: var(--success); color: #fff; }
+  .step-circle.current { background: var(--blue-main); color: #fff; box-shadow: 0 0 0 4px rgba(26,79,139,.22); }
+  .step-circle.upcoming { background: #e2e8f0; color: #94a3b8; }
+  .step-label { font-size: .7rem; color: #64748b; font-weight: 600; white-space: nowrap; }
+  .step-connector { flex: 1; height: 2px; background: #e2e8f0; margin: 0 4px; margin-bottom: 18px; transition: background .3s; }
+  .step-connector.done { background: var(--success); }
+
+  /* ── CARDS ── */
+  .pcard { background: #fff; border-radius: var(--card-radius); box-shadow: var(--shadow); border: 1px solid rgba(0,0,0,.05); overflow: hidden; margin-bottom: 1.25rem; }
+  .pcard-head { padding: .9rem 1.5rem; font-weight: 700; font-size: .9rem; display: flex; align-items: center; gap: 8px; color: #fff; }
+  .pcard-head.blue { background: var(--blue-main); }
+  .pcard-head.gold { background: #92630f; }
+  .pcard-head.green { background: var(--success); }
+  .pcard-head.red { background: var(--danger); }
+  .pcard-body { padding: 1.5rem; }
+
+  /* ── FORMS ── */
+  .field-label { display: block; font-size: .82rem; font-weight: 600; color: #374151; margin-bottom: .3rem; }
+  .req { color: var(--danger); margin-left: 2px; }
+  .form-control, .form-select { width: 100%; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: .6rem .9rem; font-size: .9rem; color: #1e293b; background: #fff; transition: border-color .2s, box-shadow .2s; outline: none; font-family: inherit; }
+  .form-control:focus, .form-select:focus { border-color: var(--blue-main); box-shadow: 0 0 0 3px rgba(26,79,139,.14); }
+  .form-control.error, .form-select.error { border-color: var(--danger); }
+  .field-error { font-size: .78rem; color: var(--danger); margin-top: .25rem; display: none; }
+  .field-error.show { display: block; }
+  textarea.form-control { resize: vertical; min-height: 90px; }
+  .form-check-label { font-size: .875rem; color: #374151; }
+  .form-check-input { accent-color: var(--blue-main); }
+
+  /* ── BUTTONS ── */
+  .btn { border: none; border-radius: 8px; padding: .6rem 1.4rem; font-weight: 600; font-size: .875rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all .2s; font-family: inherit; }
+  .btn:disabled { opacity: .6; cursor: not-allowed; }
+  .btn-blue { background: var(--blue-main); color: #fff; }
+  .btn-blue:hover:not(:disabled) { background: #163f70; transform: translateY(-1px); box-shadow: 0 4px 14px rgba(26,79,139,.3); }
+  .btn-green { background: var(--success); color: #fff; }
+  .btn-green:hover:not(:disabled) { background: #0a5e38; }
+  .btn-red { background: var(--danger); color: #fff; }
+  .btn-red:hover:not(:disabled) { background: #991818; }
+  .btn-outline { background: transparent; color: var(--blue-main); border: 1.5px solid var(--blue-main); }
+  .btn-outline:hover { background: var(--blue-main); color: #fff; }
+  .btn-ghost { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.3); }
+  .btn-ghost:hover { background: rgba(255,255,255,.22); }
+  .btn-sm { padding: .35rem .9rem; font-size: .8rem; }
+  .btn-warning { background: var(--gold); color: #422007; }
+  .btn-warning:hover { background: #c5881c; }
+
+  /* ── BADGES ── */
+  .badge { display: inline-block; padding: .28em .75em; border-radius: 20px; font-size: .75rem; font-weight: 700; }
+  .badge-pending   { background: #fef3c7; color: #92400e; }
+  .badge-approved  { background: #dcfce7; color: #14532d; }
+  .badge-rejected  { background: #fee2e2; color: #7f1d1d; }
+
+  /* ── STATS ── */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .stat-card { background: #fff; border-radius: 12px; padding: 1rem 1.25rem; border: 1px solid rgba(0,0,0,.06); box-shadow: var(--shadow); }
+  .stat-num { font-size: 2rem; font-weight: 800; line-height: 1; }
+  .stat-lbl { font-size: .75rem; color: #64748b; margin-top: .25rem; font-weight: 500; }
+
+  /* ── TABLE ── */
+  .data-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+  .data-table th { background: #f8fafc; font-weight: 700; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: #475569; padding: .75rem 1rem; text-align: left; border-bottom: 2px solid #e2e8f0; white-space: nowrap; }
+  .data-table td { padding: .85rem 1rem; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: #f8fafc; }
+  .table-wrap { overflow-x: auto; }
+
+  /* ── DETAIL PANE ── */
+  .detail-pane { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; }
+  .detail-row { display: flex; gap: 1rem; padding: .4rem 0; font-size: .875rem; border-bottom: 1px solid #f1f5f9; }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-key { font-weight: 600; color: #374151; min-width: 160px; flex-shrink: 0; }
+  .detail-val { color: #4b5563; word-break: break-word; }
+  @media (max-width: 600px) { .detail-row { flex-direction: column; gap: .15rem; } .detail-key { min-width: unset; } }
+
+  /* ── TOAST ── */
+  #toasts { position: fixed; top: 1rem; right: 1rem; z-index: 9999; display: flex; flex-direction: column; gap: .5rem; pointer-events: none; }
+  .toast { background: #fff; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.18); padding: .85rem 1.2rem; display: flex; align-items: center; gap: 10px; min-width: 270px; max-width: 350px; font-size: .875rem; pointer-events: all; border-left: 4px solid #ccc; animation: tin .3s ease; }
+  .toast.success { border-left-color: var(--success); }
+  .toast.error   { border-left-color: var(--danger); }
+  .toast.info    { border-left-color: var(--blue-main); }
+  @keyframes tin { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
+
+  /* ── LOGIN GATE ── */
+  .gate { position: fixed; inset: 0; background: rgba(10,25,50,.88); z-index: 500; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+  .gate-box { background: #fff; border-radius: 18px; padding: 2.5rem; width: 100%; max-width: 380px; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+  .gate-icon { width: 60px; height: 60px; background: var(--blue-light); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; }
+
+  /* ── SUCCESS BANNER ── */
+  .success-banner { text-align: center; padding: 3rem 1.5rem; }
+  .success-circle { width: 72px; height: 72px; background: #dcfce7; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; }
+  .ref-pill { display: inline-block; background: var(--blue-light); border: 1.5px solid #93c5fd; border-radius: 10px; padding: .6rem 2rem; font-size: 1.2rem; font-weight: 800; color: var(--blue-dark); letter-spacing: .08em; margin: .5rem 0 1.5rem; }
+
+  /* ── EMPTY STATE ── */
+  .empty { text-align: center; padding: 3.5rem 1rem; color: #94a3b8; }
+  .empty i { font-size: 3rem; display: block; margin-bottom: .75rem; }
+
+  /* ── FILTERS BAR ── */
+  .filters { display: flex; gap: .75rem; flex-wrap: wrap; align-items: flex-end; }
+  .filters .fg { display: flex; flex-direction: column; gap: .25rem; flex: 1; min-width: 160px; }
+  .filters .fg label { font-size: .78rem; font-weight: 600; color: #475569; }
+
+  /* ── SECTION LABEL ── */
+  .section-eyebrow { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--blue-main); margin-bottom: .4rem; }
+</style>
+<base target="_blank">
+</head>
+<body>
+
+<div id="toasts"></div>
+
+<!-- ═══ TOP BAR ═══ -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="topbar-brand" href="#">
+      <div class="brand-seal"><i class="bi bi-shield-fill-check" style="color:#fff;font-size:1.2rem"></i></div>
+      <div>
+        <div class="brand-title">Barangay Clearance Portal</div>
+        <div class="brand-sub">Official Digital Residency Clearance System</div>
+      </div>
+    </a>
+    <nav class="topbar-nav">
+      <button class="active" onclick="switchView('home')"><i class="bi bi-house-fill me-1"></i>Home</button>
+      <button onclick="switchView('form')"><i class="bi bi-file-earmark-person me-1"></i>Request Clearance</button>
+      <button onclick="switchView('track')"><i class="bi bi-search me-1"></i>Track Application</button>
+      <button onclick="switchView('admin')"><i class="bi bi-speedometer2 me-1"></i>Official Dashboard</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ══════════════════════════════════════════
+     VIEW: HOME
+══════════════════════════════════════════ -->
+<div class="view active" id="view-home">
+  <div class="hero">
+    <div class="container" style="max-width:1200px">
+      <div class="eyebrow">Barangay Digital Services — Clearance System</div>
+      <h1>Barangay Residency<br>Clearance Portal</h1>
+      <p>Submit and track your barangay clearance request entirely online. Paperless, transparent, and fast.</p>
+      <div class="hero-actions">
+        <button class="btn btn-warning" onclick="switchView('form')"><i class="bi bi-plus-circle-fill"></i>Submit a Request</button>
+        <button class="btn btn-ghost" onclick="switchView('track')"><i class="bi bi-search"></i>Track My Application</button>
+      </div>
+    </div>
+  </div>
+  <div class="container py-4" style="max-width:1200px">
+    <!-- Live stats -->
+    <div class="section-eyebrow">System Overview</div>
+    <div class="stats-grid mt-2" id="homeStatsGrid">
+      <div class="stat-card"><div class="stat-num" style="color:var(--blue-main)" id="hsTot">0</div><div class="stat-lbl"><i class="bi bi-file-text me-1"></i>Total Applications</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:#d97706" id="hsPend">0</div><div class="stat-lbl"><i class="bi bi-hourglass-split me-1"></i>Pending Review</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--success)" id="hsApp">0</div><div class="stat-lbl"><i class="bi bi-check-circle me-1"></i>Approved</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--danger)" id="hsRej">0</div><div class="stat-lbl"><i class="bi bi-x-circle me-1"></i>Rejected</div></div>
+    </div>
+    <!-- How it works -->
+    <div class="pcard mt-3">
+      <div class="pcard-head blue"><i class="bi bi-info-circle-fill"></i>How It Works</div>
+      <div class="pcard-body">
+        <div class="row g-4">
+          <div class="col-md-4 text-center">
+            <div style="width:52px;height:52px;background:var(--blue-light);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto .75rem"><i class="bi bi-pencil-square" style="font-size:1.4rem;color:var(--blue-main)"></i></div>
+            <h6 class="fw-bold">1. Fill Out the Form</h6>
+            <p class="text-muted small">Complete all required fields in the 3-step application form. Make sure your information matches your valid ID.</p>
+          </div>
+          <div class="col-md-4 text-center">
+            <div style="width:52px;height:52px;background:#fef9c3;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto .75rem"><i class="bi bi-hourglass-split" style="font-size:1.4rem;color:#92400e"></i></div>
+            <h6 class="fw-bold">2. Wait for Review</h6>
+            <p class="text-muted small">Your application is reviewed by barangay officials. Processing takes 2–3 business days.</p>
+          </div>
+          <div class="col-md-4 text-center">
+            <div style="width:52px;height:52px;background:#dcfce7;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto .75rem"><i class="bi bi-check-circle-fill" style="font-size:1.4rem;color:var(--success)"></i></div>
+            <h6 class="fw-bold">3. Claim Your Clearance</h6>
+            <p class="text-muted small">Once approved, visit the barangay hall with your reference number and valid ID to claim your clearance.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     VIEW: PUBLIC FORM
+══════════════════════════════════════════ -->
+<div class="view" id="view-form">
+  <div class="hero" style="padding:1.75rem 0 1.25rem">
+    <div class="container" style="max-width:860px">
+      <div class="eyebrow">System 1 — Public Submission Form</div>
+      <h1 style="font-size:1.35rem">Request for Barangay Clearance</h1>
+      <p style="font-size:.85rem">Complete all sections. All fields marked with * are required.</p>
+    </div>
+  </div>
+  <div class="container py-4" style="max-width:860px">
+    <!-- Step track -->
+    <div class="step-track" id="stepTrack">
+      <div class="step-node"><div class="step-circle current" id="sCircle1">1</div><div class="step-label">Personal Info</div></div>
+      <div class="step-connector" id="sLine1"></div>
+      <div class="step-node"><div class="step-circle upcoming" id="sCircle2">2</div><div class="step-label">Address & Purpose</div></div>
+      <div class="step-connector" id="sLine2"></div>
+      <div class="step-node"><div class="step-circle upcoming" id="sCircle3">3</div><div class="step-label">Review & Submit</div></div>
+    </div>
+
+    <div id="formContainer">
+      <!-- STEP 1 -->
+      <div id="formStep1">
+        <div class="pcard">
+          <div class="pcard-head blue"><i class="bi bi-person-fill"></i>Personal Information</div>
+          <div class="pcard-body">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="field-label">First Name<span class="req">*</span></label>
+                <input class="form-control" id="f_fname" type="text" placeholder="e.g. Juan"/>
+                <div class="field-error" id="e_fname">First name is required.</div>
+              </div>
+              <div class="col-md-4">
+                <label class="field-label">Middle Name</label>
+                <input class="form-control" id="f_mname" type="text" placeholder="e.g. Santos"/>
+              </div>
+              <div class="col-md-4">
+                <label class="field-label">Last Name<span class="req">*</span></label>
+                <input class="form-control" id="f_lname" type="text" placeholder="e.g. Dela Cruz"/>
+                <div class="field-error" id="e_lname">Last name is required.</div>
+              </div>
+              <div class="col-md-4">
+                <label class="field-label">Date of Birth<span class="req">*</span></label>
+                <input class="form-control" id="f_dob" type="date"/>
+                <div class="field-error" id="e_dob">Date of birth is required.</div>
+              </div>
+              <div class="col-md-4">
+                <label class="field-label">Sex<span class="req">*</span></label>
+                <select class="form-select" id="f_sex">
+                  <option value="">Select...</option>
+                  <option>Male</option><option>Female</option><option>Prefer not to say</option>
+                </select>
+                <div class="field-error" id="e_sex">Please select your sex.</div>
+              </div>
+              <div class="col-md-4">
+                <label class="field-label">Civil Status<span class="req">*</span></label>
+                <select class="form-select" id="f_civil">
+                  <option value="">Select...</option>
+                  <option>Single</option><option>Married</option><option>Widowed</option><option>Separated</option>
+                </select>
+                <div class="field-error" id="e_civil">Civil status is required.</div>
+              </div>
+              <div class="col-md-6">
+                <label class="field-label">Contact Number<span class="req">*</span></label>
+                <input class="form-control" id="f_contact" type="tel" placeholder="09XX-XXX-XXXX"/>
+                <div class="field-error" id="e_contact">Valid contact number required (10–11 digits).</div>
+              </div>
+              <div class="col-md-6">
+                <label class="field-label">Email Address</label>
+                <input class="form-control" id="f_email" type="email" placeholder="juan@email.com"/>
+              </div>
+              <div class="col-12">
+                <label class="field-label">Nationality<span class="req">*</span></label>
+                <select class="form-select" id="f_nationality">
+                  <option value="">Select...</option>
+                  <option>Filipino</option><option>Dual Citizen</option><option>Foreign National</option>
+                </select>
+                <div class="field-error" id="e_nationality">Nationality is required.</div>
+              </div>
+            </div>
+            <div class="text-end mt-4">
+              <button class="btn btn-blue" onclick="goStep(2)">Next: Address &amp; Purpose <i class="bi bi-arrow-right"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div id="formStep2" style="display:none">
+        <div class="pcard">
+          <div class="pcard-head blue"><i class="bi bi-geo-alt-fill"></i>Address &amp; Purpose</div>
+          <div class="pcard-body">
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="field-label">House No. / Street / Purok / Subdivision<span class="req">*</span></label>
+                <input class="form-control" id="f_street" type="text" placeholder="e.g. 123 Sampaguita St., Purok 2"/>
+                <div class="field-error" id="e_street">Address is required.</div>
+              </div>
+              <div class="col-md-6">
+                <label class="field-label">Years of Residency in Barangay<span class="req">*</span></label>
+                <input class="form-control" id="f_years" type="number" min="0" max="100" placeholder="e.g. 5"/>
+                <div class="field-error" id="e_years">Years of residency is required.</div>
+              </div>
+              <div class="col-md-6">
+                <label class="field-label">Valid Government ID Presented<span class="req">*</span></label>
+                <select class="form-select" id="f_id">
+                  <option value="">Select ID type...</option>
+                  <option>Philippine Passport</option><option>SSS ID</option><option>PhilHealth ID</option>
+                  <option>Postal ID</option><option>Driver's License</option><option>UMID Card</option>
+                  <option>Voter's ID</option><option>National ID (PhilSys)</option>
+                </select>
+                <div class="field-error" id="e_id">Please select a valid ID.</div>
+              </div>
+              <div class="col-12">
+                <label class="field-label">Purpose of Clearance<span class="req">*</span></label>
+                <select class="form-select" id="f_purpose" onchange="toggleOtherPurpose()">
+                  <option value="">Select purpose...</option>
+                  <option>Employment / Job Application</option>
+                  <option>Travel / Visa Application</option>
+                  <option>Business Permit Application</option>
+                  <option>Bank / Loan Application</option>
+                  <option>School Enrollment</option>
+                  <option>Police Clearance Requirement</option>
+                  <option>NBI Clearance Requirement</option>
+                  <option>Court / Legal Requirement</option>
+                  <option>Others</option>
+                </select>
+                <div class="field-error" id="e_purpose">Purpose is required.</div>
+              </div>
+              <div class="col-12" id="otherPurposeDiv" style="display:none">
+                <label class="field-label">Please specify purpose<span class="req">*</span></label>
+                <input class="form-control" id="f_purposeOther" type="text" placeholder="Describe your purpose..."/>
+                <div class="field-error" id="e_purposeOther">Please specify your purpose.</div>
+              </div>
+            </div>
+            <div class="d-flex justify-content-between mt-4">
+              <button class="btn btn-outline" onclick="goStep(1)"><i class="bi bi-arrow-left"></i>Back</button>
+              <button class="btn btn-blue" onclick="goStep(3)">Next: Review <i class="bi bi-arrow-right"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div id="formStep3" style="display:none">
+        <div class="pcard">
+          <div class="pcard-head gold"><i class="bi bi-clipboard-check-fill"></i>Review Your Application</div>
+          <div class="pcard-body">
+            <p class="text-muted small mb-3">Please review all information carefully before submitting. Once submitted, changes require a new application.</p>
+            <div id="reviewPanel" class="detail-pane mb-3"></div>
+            <div class="form-check mb-4">
+              <input class="form-check-input" type="checkbox" id="f_certify"/>
+              <label class="form-check-label" for="f_certify">
+                I hereby certify that all information provided above is true and correct to the best of my knowledge. I understand that submitting false information is punishable by law.
+              </label>
+            </div>
+            <div class="d-flex justify-content-between">
+              <button class="btn btn-outline" onclick="goStep(2)"><i class="bi bi-arrow-left"></i>Back</button>
+              <button class="btn btn-blue" id="submitBtn" onclick="submitClearance()"><i class="bi bi-send-fill"></i>Submit Application</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUCCESS -->
+    <div class="pcard" id="formSuccess" style="display:none">
+      <div class="pcard-body">
+        <div class="success-banner">
+          <div class="success-circle"><i class="bi bi-check-circle-fill" style="font-size:2rem;color:var(--success)"></i></div>
+          <h4 class="fw-bold mb-1">Application Submitted Successfully!</h4>
+          <p class="text-muted small">Your clearance request has been received and is now under review.</p>
+          <p class="text-muted small mb-0">Your reference number:</p>
+          <div class="ref-pill" id="refDisplay">BCR-000000</div>
+          <p class="text-muted small mb-3">Save this number to track your application status. Processing time: <strong>2–3 business days</strong>.</p>
+          <div class="d-flex gap-2 justify-content-center flex-wrap">
+            <button class="btn btn-outline" onclick="trackFromSuccess()"><i class="bi bi-search"></i>Track Application</button>
+            <button class="btn btn-blue" onclick="resetForm()"><i class="bi bi-plus-circle"></i>New Application</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     VIEW: TRACK APPLICATION
+══════════════════════════════════════════ -->
+<div class="view" id="view-track">
+  <div class="hero" style="padding:1.75rem 0 1.25rem">
+    <div class="container" style="max-width:700px">
+      <div class="eyebrow">Application Tracking</div>
+      <h1 style="font-size:1.35rem">Track Your Clearance Request</h1>
+      <p style="font-size:.85rem">Enter your reference number to check your application status.</p>
+    </div>
+  </div>
+  <div class="container py-4" style="max-width:700px">
+    <div class="pcard">
+      <div class="pcard-head blue"><i class="bi bi-search"></i>Application Lookup</div>
+      <div class="pcard-body">
+        <label class="field-label">Reference Number<span class="req">*</span></label>
+        <div class="d-flex gap-2 mt-1">
+          <input class="form-control" id="trackInput" type="text" placeholder="e.g. BCR-782001" style="flex:1"/>
+          <button class="btn btn-blue" onclick="trackApplication()"><i class="bi bi-search"></i>Search</button>
+        </div>
+        <div id="trackResult" class="mt-3"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     VIEW: ADMIN DASHBOARD
+══════════════════════════════════════════ -->
+<div class="view" id="view-admin">
+  <!-- Login Gate -->
+  <div class="gate" id="adminGate">
+    <div class="gate-box">
+      <div class="gate-icon"><i class="bi bi-shield-lock-fill" style="font-size:1.8rem;color:var(--blue-main)"></i></div>
+      <h5 class="fw-bold text-center mb-1">Official Access Only</h5>
+      <p class="text-muted text-center small mb-4">Barangay Clearance Dashboard</p>
+      <div class="mb-3">
+        <label class="field-label">Username</label>
+        <input class="form-control" id="adminUser" type="text" placeholder="admin" onkeydown="if(event.key==='Enter')loginAdmin()"/>
+      </div>
+      <div class="mb-2">
+        <label class="field-label">Password</label>
+        <input class="form-control" id="adminPass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')loginAdmin()"/>
+      </div>
+      <p class="text-muted" style="font-size:.75rem;margin-bottom:1.25rem">Demo: <strong>admin</strong> / <strong>brgy2024</strong></p>
+      <button class="btn btn-blue" style="width:100%" onclick="loginAdmin()"><i class="bi bi-box-arrow-in-right"></i>Sign In</button>
+    </div>
+  </div>
+
+  <!-- Dashboard Content -->
+  <div id="dashContent">
+    <div class="hero" style="padding:1.25rem 0 1rem">
+      <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2" style="max-width:1200px">
+        <div>
+          <div class="eyebrow">Official Dashboard — Clearance Management</div>
+          <h1 style="font-size:1.2rem;margin:0">Application Control Panel</h1>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="logoutAdmin()"><i class="bi bi-box-arrow-right"></i>Log Out</button>
+      </div>
+    </div>
+    <div class="container py-4" style="max-width:1200px">
+      <!-- Stats -->
+      <div class="stats-grid" id="adminStats">
+        <div class="stat-card"><div class="stat-num" style="color:var(--blue-main)" id="aTot">0</div><div class="stat-lbl">Total Applications</div></div>
+        <div class="stat-card"><div class="stat-num" style="color:#d97706" id="aPend">0</div><div class="stat-lbl">Pending</div></div>
+        <div class="stat-card"><div class="stat-num" style="color:var(--success)" id="aApp">0</div><div class="stat-lbl">Approved</div></div>
+        <div class="stat-card"><div class="stat-num" style="color:var(--danger)" id="aRej">0</div><div class="stat-lbl">Rejected</div></div>
+      </div>
+
+      <!-- Filters -->
+      <div class="pcard mb-3">
+        <div class="pcard-body py-3">
+          <div class="filters">
+            <div class="fg">
+              <label>Search Applicant</label>
+              <input class="form-control" id="fSearch" type="text" placeholder="Name, ref number..." oninput="renderTable()"/>
+            </div>
+            <div class="fg" style="max-width:180px">
+              <label>Status</label>
+              <select class="form-select" id="fStatus" onchange="renderTable()">
+                <option value="">All Status</option>
+                <option>Pending</option><option>Approved</option><option>Rejected</option>
+              </select>
+            </div>
+            <div class="fg" style="max-width:200px">
+              <label>Purpose</label>
+              <select class="form-select" id="fPurpose" onchange="renderTable()">
+                <option value="">All Purposes</option>
+                <option>Employment / Job Application</option>
+                <option>Travel / Visa Application</option>
+                <option>Business Permit Application</option>
+                <option>Bank / Loan Application</option>
+                <option>School Enrollment</option>
+              </select>
+            </div>
+            <div class="fg" style="max-width:130px;justify-content:flex-end">
+              <label>&nbsp;</label>
+              <button class="btn btn-outline btn-sm" onclick="exportCSV()"><i class="bi bi-download"></i>Export CSV</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="pcard">
+        <div class="pcard-head blue"><i class="bi bi-table"></i>Applications &nbsp;<span id="tCount" style="font-weight:400;font-size:.85rem">(0)</span></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ref #</th>
+                <th>Applicant</th>
+                <th>Purpose</th>
+                <th>Valid ID</th>
+                <th>Filed</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+          <div class="empty" id="tableEmpty" style="display:none">
+            <i class="bi bi-folder2-open"></i>
+            <h6>No Applications Found</h6>
+            <p style="font-size:.85rem">Try adjusting your search or filters.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detail Panel -->
+      <div class="pcard mt-3" id="detailCard" style="display:none">
+        <div class="pcard-head gold"><i class="bi bi-person-lines-fill"></i>Application Detail — <span id="detailRef"></span></div>
+        <div class="pcard-body">
+          <div id="detailContent"></div>
+          <div id="detailActions" class="d-flex gap-2 mt-3 flex-wrap"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ════ CONSTANTS ════ */
+const STORE_KEY = 'brgy_clearance_v2';
+const CREDS = { u: 'admin', p: 'brgy2024' };
+let isLoggedIn = false;
+let currentStep = 1;
+let lastSubmittedRef = '';
+
+/* ════ STORAGE ════ */
+const db = {
+  get: () => { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; } catch { return []; } },
+  set: (d) => localStorage.setItem(STORE_KEY, JSON.stringify(d)),
+  push: (r) => { const d = db.get(); d.unshift(r); db.set(d); },
+  update: (id, patch) => {
+    const d = db.get();
+    const i = d.findIndex(r => r.id === id);
+    if (i !== -1) { Object.assign(d[i], patch, { updatedAt: new Date().toISOString() }); db.set(d); return d[i]; }
+  }
+};
+
+/* ════ ASYNC SIMULATION (Track B requirement) ════ */
+const delay = (ms) => new Promise(res => setTimeout(res, ms));
+
+async function asyncSubmit(record) {
+  await delay(900 + Math.random() * 700);
+  db.push(record);
+  return record;
+}
+
+async function asyncUpdate(id, patch) {
+  await delay(500 + Math.random() * 400);
+  return db.update(id, patch);
+}
+
+/* ════ TOAST ════ */
+function toast(msg, type = 'info') {
+  const ic = { success: 'bi-check-circle-fill', error: 'bi-x-circle-fill', info: 'bi-info-circle-fill' };
+  const cl = { success: '#10b981', error: 'var(--danger)', info: 'var(--blue-main)' };
+  const el = Object.assign(document.createElement('div'), { className: 'toast ' + type });
+  el.innerHTML = `<i class="bi ${ic[type]}" style="color:${cl[type]};font-size:1.1rem;flex-shrink:0"></i><span>${msg}</span>`;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => { el.style.cssText += 'opacity:0;transition:opacity .3s'; setTimeout(() => el.remove(), 300); }, 3500);
+}
+
+/* ════ NAV ════ */
+function switchView(v) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.topbar-nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + v).classList.add('active');
+  const idx = { home: 0, form: 1, track: 2, admin: 3 };
+  document.querySelectorAll('.topbar-nav button')[idx[v]].classList.add('active');
+  if (v === 'home') refreshHomeStats();
+  if (v === 'admin') {
+    if (isLoggedIn) {
+      renderTable(); refreshAdminStats();
+    } else {
+      // Ensure login gate is visible when not logged in
+      document.getElementById('adminGate').style.display = 'flex';
+    }
+  }
+}
+
+/* ════ FORM — STEP LOGIC ════ */
+const validators = {
+  1: () => {
+    const checks = [
+      ['f_fname', v => v.trim().length > 0, 'e_fname'],
+      ['f_lname', v => v.trim().length > 0, 'e_lname'],
+      ['f_dob', v => v !== '', 'e_dob'],
+      ['f_sex', v => v !== '', 'e_sex'],
+      ['f_civil', v => v !== '', 'e_civil'],
+      ['f_contact', v => /^[0-9]{10,11}$/.test(v.replace(/[-\s]/g, '')), 'e_contact'],
+      ['f_nationality', v => v !== '', 'e_nationality'],
+    ];
+    return runChecks(checks);
+  },
+  2: () => {
+    const checks = [
+      ['f_street', v => v.trim().length > 0, 'e_street'],
+      ['f_years', v => v !== '' && Number(v) >= 0, 'e_years'],
+      ['f_id', v => v !== '', 'e_id'],
+      ['f_purpose', v => v !== '', 'e_purpose'],
+    ];
+    let ok = runChecks(checks);
+    if (val('f_purpose') === 'Others') {
+      const spec = val('f_purposeOther').trim().length > 0;
+      showErr('f_purposeOther', 'e_purposeOther', !spec);
+      if (!spec) ok = false;
+    }
+    return ok;
+  }
+};
+
+function runChecks(checks) {
+  let ok = true;
+  checks.forEach(([fid, fn, eid]) => {
+    const v = val(fid);
+    const valid = fn(v);
+    showErr(fid, eid, !valid);
+    if (!valid) ok = false;
+  });
+  return ok;
+}
+
+function val(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+function showErr(fid, eid, show) {
+  const f = document.getElementById(fid), e = document.getElementById(eid);
+  if (f) f.classList.toggle('error', show);
+  if (e) e.classList.toggle('show', show);
+}
+
+function goStep(n) {
+  if (n > currentStep && validators[currentStep] && !validators[currentStep]()) {
+    toast('Please fill in all required fields.', 'error'); return;
+  }
+  if (n === 3) buildReview();
+  document.getElementById('formStep' + currentStep).style.display = 'none';
+  currentStep = n;
+  document.getElementById('formStep' + n).style.display = 'block';
+  updateStepTrack(n);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateStepTrack(n) {
+  for (let i = 1; i <= 3; i++) {
+    const c = document.getElementById('sCircle' + i);
+    const l = document.getElementById('sLine' + i);
+    if (i < n) { c.className = 'step-circle done'; c.innerHTML = '<i class="bi bi-check" style="font-size:.9rem"></i>'; }
+    else if (i === n) { c.className = 'step-circle current'; c.textContent = i; }
+    else { c.className = 'step-circle upcoming'; c.textContent = i; }
+    if (l) l.className = 'step-connector' + (i < n ? ' done' : '');
+  }
+}
+
+function toggleOtherPurpose() {
+  document.getElementById('otherPurposeDiv').style.display = val('f_purpose') === 'Others' ? 'block' : 'none';
+}
+
+function buildReview() {
+  const purpose = val('f_purpose') === 'Others' ? val('f_purposeOther') : val('f_purpose');
+  const rows = [
+    ['Full Name', [val('f_fname'), val('f_mname'), val('f_lname')].filter(Boolean).join(' ')],
+    ['Date of Birth', val('f_dob')], ['Sex', val('f_sex')],
+    ['Civil Status', val('f_civil')], ['Nationality', val('f_nationality')],
+    ['Contact Number', val('f_contact')], ['Email', val('f_email') || 'N/A'],
+    ['Address', val('f_street')], ['Years of Residency', val('f_years') + ' year(s)'],
+    ['Valid ID', val('f_id')], ['Purpose', purpose],
+  ];
+  document.getElementById('reviewPanel').innerHTML = rows.map(([k, v]) =>
+    `<div class="detail-row"><div class="detail-key">${k}</div><div class="detail-val">${v}</div></div>`
+  ).join('');
+}
+
+async function submitClearance() {
+  if (!document.getElementById('f_certify').checked) { toast('Please check the certification checkbox.', 'error'); return; }
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Submitting…';
+
+  const purpose = val('f_purpose') === 'Others' ? val('f_purposeOther') : val('f_purpose');
+  const rec = {
+    id: 'BCR-' + Date.now().toString().slice(-6) + Math.floor(Math.random()*100),
+    firstName: val('f_fname'), middleName: val('f_mname'), lastName: val('f_lname'),
+    dob: val('f_dob'), sex: val('f_sex'), civilStatus: val('f_civil'), nationality: val('f_nationality'),
+    contact: val('f_contact'), email: val('f_email'),
+    street: val('f_street'), yearsResidency: val('f_years'), validId: val('f_id'), purpose,
+    status: 'Pending', filedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), remarks: ''
+  };
+
+  try {
+    await asyncSubmit(rec);
+    lastSubmittedRef = rec.id;
+    document.getElementById('formContainer').style.display = 'none';
+    document.getElementById('refDisplay').textContent = rec.id;
+    document.getElementById('formSuccess').style.display = 'block';
+    toast('Application submitted!', 'success');
+    refreshHomeStats();
+  } catch {
+    toast('Submission failed. Please try again.', 'error');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-send-fill"></i>Submit Application';
+  }
+}
+
+function resetForm() {
+  document.getElementById('formContainer').querySelectorAll('input,select,textarea').forEach(el => { el.value = ''; el.classList.remove('error'); });
+  document.querySelectorAll('.field-error').forEach(el => el.classList.remove('show'));
+  document.getElementById('f_certify').checked = false;
+  document.getElementById('formContainer').style.display = 'block';
+  document.getElementById('formSuccess').style.display = 'none';
+  for (let i = 2; i <= 3; i++) document.getElementById('formStep' + i).style.display = 'none';
+  document.getElementById('formStep1').style.display = 'block';
+  currentStep = 1;
+  updateStepTrack(1);
+}
+
+function trackFromSuccess() { switchView('track'); document.getElementById('trackInput').value = lastSubmittedRef; trackApplication(); }
+
+/* ════ TRACK VIEW ════ */
+function trackApplication() {
+  const ref = document.getElementById('trackInput').value.trim();
+  const data = db.get();
+  const rec = data.find(r => r.id.toLowerCase() === ref.toLowerCase());
+  const box = document.getElementById('trackResult');
+  if (!rec) {
+    box.innerHTML = `<div class="pcard" style="border-left:4px solid var(--danger)"><div class="pcard-body"><p class="text-danger mb-0"><i class="bi bi-x-circle-fill me-2"></i>No application found with reference number <strong>${ref}</strong>.</p></div></div>`; return;
+  }
+  const badgeClass = { Pending: 'badge-pending', Approved: 'badge-approved', Rejected: 'badge-rejected' }[rec.status];
+  box.innerHTML = `
+    <div class="pcard" style="border-left:4px solid var(--blue-main)">
+      <div class="pcard-body">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <div><div class="section-eyebrow">Application Found</div><h5 class="fw-bold mb-0">${rec.firstName} ${rec.lastName}</h5></div>
+          <span class="badge ${badgeClass}" style="font-size:.85rem;padding:.4em 1em">${rec.status}</span>
+        </div>
+        <div class="detail-pane">
+          <div class="detail-row"><div class="detail-key">Reference No.</div><div class="detail-val"><code>${rec.id}</code></div></div>
+          <div class="detail-row"><div class="detail-key">Purpose</div><div class="detail-val">${rec.purpose}</div></div>
+          <div class="detail-row"><div class="detail-key">Date Filed</div><div class="detail-val">${fmtDate(rec.filedAt)}</div></div>
+          <div class="detail-row"><div class="detail-key">Last Updated</div><div class="detail-val">${fmtDate(rec.updatedAt)}</div></div>
+          ${rec.remarks ? `<div class="detail-row"><div class="detail-key">Remarks</div><div class="detail-val">${rec.remarks}</div></div>` : ''}
+        </div>
+        ${rec.status === 'Approved' ? '<div class="mt-3 p-3" style="background:#dcfce7;border-radius:8px;color:#14532d;font-size:.875rem"><i class="bi bi-check-circle-fill me-2"></i><strong>Approved!</strong> Please proceed to the barangay hall with this reference number and a valid ID to claim your clearance.</div>' : ''}
+        ${rec.status === 'Rejected' ? '<div class="mt-3 p-3" style="background:#fee2e2;border-radius:8px;color:#7f1d1d;font-size:.875rem"><i class="bi bi-x-circle-fill me-2"></i><strong>Application Rejected.</strong> Please contact the barangay office for further assistance.</div>' : ''}
+      </div>
+    </div>`;
+}
+
+/* ════ ADMIN AUTH ════ */
+function loginAdmin() {
+  const u = document.getElementById('adminUser').value.trim();
+  const p = document.getElementById('adminPass').value;
+  if (u === CREDS.u && p === CREDS.p) {
+    isLoggedIn = true;
+    document.getElementById('adminGate').style.display = 'none';
+    renderTable(); refreshAdminStats();
+    toast('Welcome, Administrator!', 'success');
+  } else toast('Invalid credentials.', 'error');
+}
+function logoutAdmin() {
+  isLoggedIn = false;
+  document.getElementById('adminGate').style.display = 'flex';
+  switchView('home');
+  toast('Logged out.', 'info');
+}
+
+/* ════ ADMIN TABLE ════ */
+function renderTable() {
+  const data = db.get();
+  const search = document.getElementById('fSearch').value.toLowerCase();
+  const status = document.getElementById('fStatus').value;
+  const purpose = document.getElementById('fPurpose').value;
+  let rows = data.filter(r => {
+    const name = `${r.firstName} ${r.lastName}`.toLowerCase();
+    return (!search || name.includes(search) || r.id.toLowerCase().includes(search))
+      && (!status || r.status === status)
+      && (!purpose || r.purpose === purpose);
+  });
+  document.getElementById('tCount').textContent = `(${rows.length})`;
+  const tbody = document.getElementById('tableBody');
+  const empty = document.getElementById('tableEmpty');
+  if (!rows.length) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td><code style="font-size:.8rem;color:var(--blue-main)">${r.id}</code></td>
+      <td><strong>${r.firstName} ${r.lastName}</strong><br><span style="font-size:.78rem;color:#64748b">${r.nationality}</span></td>
+      <td style="font-size:.85rem">${r.purpose}</td>
+      <td style="font-size:.85rem">${r.validId}</td>
+      <td style="font-size:.82rem;color:#64748b">${fmtDateShort(r.filedAt)}</td>
+      <td><span class="badge badge-${r.status.toLowerCase()}">${r.status}</span></td>
+      <td><button class="btn btn-outline btn-sm" onclick="viewDetail('${r.id}')"><i class="bi bi-eye"></i> View</button></td>
+    </tr>`).join('');
+}
+
+function viewDetail(id) {
+  const rec = db.get().find(r => r.id === id);
+  if (!rec) return;
+  document.getElementById('detailCard').style.display = 'block';
+  document.getElementById('detailRef').textContent = rec.id;
+  const rows = [
+    ['Full Name', [rec.firstName, rec.middleName, rec.lastName].filter(Boolean).join(' ')],
+    ['Date of Birth', rec.dob], ['Sex', rec.sex], ['Civil Status', rec.civilStatus],
+    ['Nationality', rec.nationality], ['Contact', rec.contact], ['Email', rec.email || 'N/A'],
+    ['Address', rec.street], ['Years of Residency', rec.yearsResidency + ' yr(s)'],
+    ['Valid ID Presented', rec.validId], ['Purpose', rec.purpose],
+    ['Date Filed', fmtDate(rec.filedAt)], ['Last Updated', fmtDate(rec.updatedAt)],
+    ['Remarks / Notes', rec.remarks || 'None'],
+  ];
+  document.getElementById('detailContent').innerHTML =
+    `<div class="detail-pane">${rows.map(([k,v]) => `<div class="detail-row"><div class="detail-key">${k}</div><div class="detail-val">${v}</div></div>`).join('')}</div>`;
+
+  const actEl = document.getElementById('detailActions');
+  if (rec.status === 'Pending') {
+    actEl.innerHTML = `
+      <button class="btn btn-green" onclick="changeStatus('${rec.id}','Approved')"><i class="bi bi-check-lg"></i>Approve</button>
+      <button class="btn btn-red" onclick="changeStatus('${rec.id}','Rejected')"><i class="bi bi-x-lg"></i>Reject</button>`;
+  } else {
+    actEl.innerHTML = `
+      <span class="badge badge-${rec.status.toLowerCase()}" style="font-size:.85rem;padding:.4em 1em">Status: ${rec.status}</span>
+      <button class="btn btn-outline btn-sm" onclick="changeStatus('${rec.id}','Pending')"><i class="bi bi-arrow-counterclockwise"></i>Reset to Pending</button>`;
+  }
+  document.getElementById('detailCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+async function changeStatus(id, status) {
+  const remarks = status === 'Rejected' ? (prompt('Rejection reason (optional):') || '') : '';
+  const btns = document.querySelectorAll('#detailActions button');
+  btns.forEach(b => { b.disabled = true; });
+  const orig = event.currentTarget?.innerHTML || '';
+  if (event.currentTarget) { event.currentTarget.innerHTML = '<span class="spinner-border spinner-border-sm"></span>'; }
+  await asyncUpdate(id, { status, remarks });
+  renderTable(); refreshAdminStats(); refreshHomeStats();
+  viewDetail(id);
+  toast(`Application ${status.toLowerCase()}.`, status === 'Approved' ? 'success' : 'info');
+}
+
+/* ════ STATS ════ */
+function refreshHomeStats() {
+  const d = db.get();
+  document.getElementById('hsTot').textContent = d.length;
+  document.getElementById('hsPend').textContent = d.filter(r => r.status === 'Pending').length;
+  document.getElementById('hsApp').textContent = d.filter(r => r.status === 'Approved').length;
+  document.getElementById('hsRej').textContent = d.filter(r => r.status === 'Rejected').length;
+}
+function refreshAdminStats() {
+  const d = db.get();
+  document.getElementById('aTot').textContent = d.length;
+  document.getElementById('aPend').textContent = d.filter(r => r.status === 'Pending').length;
+  document.getElementById('aApp').textContent = d.filter(r => r.status === 'Approved').length;
+  document.getElementById('aRej').textContent = d.filter(r => r.status === 'Rejected').length;
+}
+
+/* ════ EXPORT ════ */
+function exportCSV() {
+  const d = db.get();
+  if (!d.length) { toast('No data to export.', 'info'); return; }
+  const h = ['Ref #','First Name','Last Name','Sex','Civil Status','Contact','Email','Address','Yrs Residency','Valid ID','Purpose','Status','Filed At','Remarks'];
+  const rows = d.map(r => [r.id, r.firstName, r.lastName, r.sex, r.civilStatus, r.contact, r.email, r.street, r.yearsResidency, r.validId, r.purpose, r.status, r.filedAt, r.remarks]);
+  const csv = [h, ...rows].map(r => r.map(c => `"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'clearance_applications_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  toast('CSV exported!', 'success');
+}
+
+/* ════ UTILS ════ */
+function fmtDate(iso) {
+  if (!iso) return 'N/A';
+  return new Intl.DateTimeFormat('en-PH', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+}
+function fmtDateShort(iso) {
+  if (!iso) return 'N/A';
+  return new Intl.DateTimeFormat('en-PH', { year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(iso));
+}
+
+/* ════ SEED DATA ════ */
+function seedData() {
+  if (db.get().length) return;
+  const seeds = [
+    { id:'BCR-782001', firstName:'Maria', middleName:'Santos', lastName:'Reyes', dob:'1990-05-12', sex:'Female', civilStatus:'Married', nationality:'Filipino', contact:'09171234567', email:'mreyes@gmail.com', street:'12 Sampaguita St., Purok 2', yearsResidency:'8', validId:'SSS ID', purpose:'Employment / Job Application', status:'Approved', filedAt:new Date(Date.now()-864e5*3).toISOString(), updatedAt:new Date(Date.now()-864e5*2).toISOString(), remarks:'' },
+    { id:'BCR-781002', firstName:'Jose', middleName:'', lastName:'Dela Cruz', dob:'1985-11-20', sex:'Male', civilStatus:'Single', nationality:'Filipino', contact:'09281234567', email:'', street:'7 Maharlika Road, Purok 5', yearsResidency:'3', validId:"Driver's License", purpose:'Bank / Loan Application', status:'Pending', filedAt:new Date(Date.now()-864e5).toISOString(), updatedAt:new Date(Date.now()-864e5).toISOString(), remarks:'' },
+    { id:'BCR-780003', firstName:'Ana', middleName:'Lim', lastName:'Torres', dob:'2000-01-01', sex:'Female', civilStatus:'Single', nationality:'Filipino', contact:'09551234567', email:'ana@gmail.com', street:'45 Rizal Ave., Purok 4', yearsResidency:'1', validId:'PhilHealth ID', purpose:'School Enrollment', status:'Rejected', filedAt:new Date(Date.now()-864e5*5).toISOString(), updatedAt:new Date(Date.now()-864e5*4).toISOString(), remarks:'Insufficient residency period. Must be at least 2 years.' },
+    { id:'BCR-779004', firstName:'Ricardo', middleName:'', lastName:'Santos', dob:'1975-03-15', sex:'Male', civilStatus:'Married', nationality:'Filipino', contact:'09121234567', email:'', street:'88 Mabini St., Purok 1', yearsResidency:'15', validId:'Voter\'s ID', purpose:'Travel / Visa Application', status:'Pending', filedAt:new Date(Date.now()-7200000).toISOString(), updatedAt:new Date(Date.now()-7200000).toISOString(), remarks:'' },
+  ];
+  db.set(seeds);
+}
+
+/* ════ INIT ════ */
+seedData();
+refreshHomeStats();
+</script>
+</body>
+</html>
